@@ -387,13 +387,14 @@ async function createTicket(event) {
 
 async function updateTicketStatus(id, status) {
   try {
-    const response = await fetch(
-      `${API}/api/tickets/${id}/status?status=${encodeURIComponent(status)}`,
-      {
-        method: "PUT",
-        credentials: "include",
+    const response = await fetch(`${API}/api/tickets/${id}/status`, {
+      method: "PUT",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
       },
-    );
+      body: JSON.stringify({ status }),
+    });
 
     if (!response.ok) {
       showToast(await readError(response), true);

@@ -1,14 +1,12 @@
 package com.captain.helpdesk.controller;
 
 import com.captain.helpdesk.dto.TicketResponseDTO;
+import com.captain.helpdesk.dto.TicketStatusRequest;
 import com.captain.helpdesk.entity.Ticket;
-import com.captain.helpdesk.entity.TicketStatus;
-import com.captain.helpdesk.repository.TicketRepository;
 import com.captain.helpdesk.services.TicketService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,21 +24,15 @@ public class TicketController {
 
     @GetMapping("/tickets")
     public List<TicketResponseDTO> getTickets(Authentication authentication) {
-
-        boolean isSupport = authentication
-                .getAuthorities()
-                .stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_SUPPORT"));
-
-        if (isSupport) {
+        if (isSupport(authentication)) {
             return ticketService.getAllTickets();
         }
         return ticketService.getTicketsForUser(authentication.getName());
     }
 
     @GetMapping("/tickets/{id}")
-    public TicketResponseDTO getTicketById(@PathVariable Long id) {
-        return ticketService.getTicketById(id);
+    public TicketResponseDTO getTicketById(@PathVariable Long id, Authentication authentication) {
+        return ticketService.getTicketById(id, authentication.getName(), isSupport(authentication));
     }
 
     @PostMapping("/tickets")
@@ -60,9 +52,13 @@ public class TicketController {
     }
 
     @PutMapping("/tickets/{id}/status")
-    @PreAuthorize("hasRole('SUPPORT)")
-    public TicketResponseDTO changeStatus(@PathVariable Long id, @RequestParam TicketStatus status) {
-        return ticketService.changeStatus(id, status);
+    @PreAuthorize("hasRole('SUPPORT')")
+    public TicketResponseDTO changeStatus(@PathVariable Long id, @Valid @RequestBody TicketStatusRequest request) {
+        return ticketService.changeStatus(id, request.status());
     }
 
+    private boolean isSupport(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_SUPPORT"));
+    }
 }

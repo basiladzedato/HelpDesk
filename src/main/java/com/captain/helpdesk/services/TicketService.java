@@ -27,9 +27,14 @@ public class TicketService {
 
     }
 
-    public TicketResponseDTO getTicketById(Long id) {
+    public TicketResponseDTO getTicketById(Long id, String requesterUsername, boolean isSupport) {
         Ticket ticket = ticketRepository.findById(id)
-                .orElseThrow(() -> new TicketNotFoundException(("Ticket Not Found")));
+                .orElseThrow(() -> new TicketNotFoundException("Ticket not found"));
+
+        if (!isSupport && !ticket.getUser().getUsername().equals(requesterUsername)) {
+            throw new TicketNotFoundException("Ticket not found");
+        }
+
         return toDTO(ticket);
     }
 
