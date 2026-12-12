@@ -7,12 +7,10 @@ A full-stack support ticket management system with a static web frontend, a Spri
 - Account registration and login with session-based authentication
 - BCrypt password hashing
 - `USER` accounts can create tickets and see their tickets in the dashboard
-- `SUPPORT` accounts can view all tickets
+- `SUPPORT` accounts can view all tickets and update ticket status
 - Ticket statuses: `OPEN`, `IN_PROGRESS`, and `RESOLVED`
 - Ticket title and description validation
 - Responsive HTML, CSS, and JavaScript frontend
-
-Support ticket status changes are intended to be available to `SUPPORT` accounts. See [Known limitations](#known-limitations) before relying on that endpoint.
 
 ## Tech stack
 
@@ -78,9 +76,13 @@ The frontend calls the backend at `http://127.0.0.1:8081` and uses the session c
 | `POST` | `/logout` | End the current session |
 | `GET` | `/api/me` | Return the signed-in username and role |
 | `GET` | `/api/tickets` | List the signed-in user's tickets, or all tickets for `SUPPORT` |
-| `GET` | `/api/tickets/{id}` | Fetch a ticket by ID; currently lacks an ownership check for non-support users |
+| `GET` | `/api/tickets/{id}` | Fetch a ticket the signed-in user owns, or any ticket for `SUPPORT` |
 | `POST` | `/api/tickets` | Create a ticket with `title` and optional `description` |
-| `PUT` | `/api/tickets/{id}/status?status=OPEN` | Intended for `SUPPORT` status changes; see limitations below |
+| `PUT` | `/api/tickets/{id}/status` | Change status as `SUPPORT`, with JSON body `{"status":"OPEN"}` |
+
+## Security note
+
+CSRF protection is disabled in the current Spring Security configuration. This project is for local development only; do not expose it to untrusted networks or use real accounts until CSRF protection is enabled and the frontend is configured to send the required token.
 
 ## Architecture
 
@@ -102,7 +104,12 @@ docker compose down
 
 To also delete the database volume and its accounts and tickets, run `docker compose down -v`.
 
-## Known limitations
+## Tests
 
-- The support status-update handler currently has a malformed `@PreAuthorize` expression. Fix it in `TicketController` before relying on ticket status updates.
-- The authenticated `GET /api/tickets/{id}` handler does not check that a non-support user owns the requested ticket. Add an ownership check before treating ticket access as private or exposing the API beyond local development.
+Run the test suite with the Maven Wrapper:
+
+```bash
+./mvnw test
+```
+
+On Windows, run `mvnw.cmd test`.
